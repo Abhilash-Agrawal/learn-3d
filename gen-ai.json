@@ -1,142 +1,525 @@
 {
-  "title": "Generative AI Developer Roadmap",
-  "description": "Working with LLMs, prompt engineering, and AI applications",
+  "title": "AI Engineer Roadmap",
+  "description": "Step-by-step guide to building, evaluating, and operating production AI applications",
   "categories": [
     {
-      "name": "Foundation Models",
+      "name": "Programming Fundamentals",
       "topics": [
         {
-          "name": "LLM Architectures",
+          "name": "Python",
           "subtopics": [
-            "Transformer models",
-            "Attention mechanisms",
-            "Parameter counts",
-            "Pre-training objectives",
-            "Model sizes"
+            "Variables and data types",
+            "Functions and modules",
+            "Object-oriented programming and exception handling",
+            "List and dictionary comprehensions",
+            "Iterators and generators",
+            "Decorators and context managers",
+            "Asyncio and concurrency",
+            "Type hints and Pydantic",
+            "Virtual environments and packaging"
           ]
         },
         {
-          "name": "Prompt Engineering",
+          "name": "Computer Science and Developer Tools",
           "subtopics": [
-            "Zero-shot prompting",
-            "Few-shot prompting",
-            "Chain-of-thought prompting",
-            "Prompt injection prevention",
-            "Prompt optimization"
-          ]
-        },
-        {
-          "name": "Model Families",
-          "subtopics": [
-            "GPT-4 series",
-            "Claude models",
-            "Llama 2/3",
-            "Gemini models",
-            "Open-source models"
+            "Data structures and algorithms",
+            "Git and GitHub workflows",
+            "Linux and command-line basics",
+            "HTTP and networking fundamentals",
+            "REST APIs",
+            "JSON, YAML, and data serialization"
           ]
         }
       ]
     },
     {
-      "name": "Application Development",
+      "name": "Mathematics and Machine Learning Foundations",
       "topics": [
         {
-          "name": "Text Processing",
+          "name": "Mathematics",
           "subtopics": [
-            "Summarization techniques",
-            "Text classification",
-            "Sentiment analysis",
-            "Named entity recognition",
-            "Language translation"
+            "Linear algebra: vectors, matrices, dot products, and eigenvectors",
+            "Calculus: derivatives, partial derivatives, gradients, and chain rule",
+            "Probability distributions and Bayes' theorem",
+            "Mean, variance, and statistical inference"
           ]
         },
         {
-          "name": "Code Generation",
+          "name": "Machine Learning",
           "subtopics": [
-            "Code completion tools",
-            "Bug detection",
-            "Refactoring assistance",
-            "Multi-language support",
-            "Integration with IDEs"
+            "Supervised, unsupervised, and reinforcement learning concepts",
+            "Regression, classification, clustering, and tree-based models",
+            "Feature engineering and model selection",
+            "Training, validation, and test splits",
+            "Cross-validation and data leakage prevention",
+            "Overfitting, underfitting, and regularization",
+            "Loss functions, optimization, and evaluation metrics"
           ]
         },
         {
-          "name": " multimodal Models",
+          "name": "Deep Learning Fundamentals",
           "subtopics": [
-            "Text-to-image generation",
-            "Image-to-text capabilities",
-            "Audio processing",
-            "Video understanding",
-            "Unified multimodal prompts"
+            "Neural networks and perceptrons",
+            "Forward propagation and backpropagation",
+            "Gradient descent and optimizers",
+            "Activation functions",
+            "Convolutional and recurrent neural networks",
+            "LSTMs, GRUs, and attention mechanisms",
+            "Transfer learning"
           ]
         }
       ]
     },
     {
-      "name": "Application Building",
+      "name": "Data Engineering and Processing",
       "topics": [
         {
-          "name": "API Development",
+          "name": "Data Analysis and Preparation",
           "subtopics": [
-            "REST API design",
-            "GraphQL integration",
-            "Streaming responses",
-            "Rate limiting",
-            "Authentication flows"
+            "NumPy and Pandas",
+            "Data cleaning and transformation",
+            "Exploratory data analysis",
+            "Data validation and quality checks",
+            "Dataset preparation and labeling",
+            "Web scraping and responsible data collection"
           ]
         },
+        {
+          "name": "Storage and Data Pipelines",
+          "subtopics": [
+            "SQL and PostgreSQL",
+            "JSON and JSONL",
+            "CSV, XML, and Parquet",
+            "Data pipeline design and orchestration",
+            "Data versioning and lineage",
+            "Distributed and streaming data processing"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Deep Learning Frameworks",
+      "topics": [
+        {
+          "name": "PyTorch",
+          "subtopics": [
+            "Tensors and autograd",
+            "nn.Module and model construction",
+            "Datasets and DataLoaders",
+            "Custom training loops",
+            "GPU training",
+            "Model checkpointing"
+          ]
+        },
+        {
+          "name": "Framework Ecosystem",
+          "subtopics": [
+            "TensorFlow and Keras basics",
+            "Hugging Face Transformers",
+            "Hugging Face Datasets and Tokenizers",
+            "Hugging Face Accelerate",
+            "CUDA fundamentals"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LLM Fundamentals and APIs",
+      "topics": [
+        {
+          "name": "Language Model Concepts",
+          "subtopics": [
+            "Transformer architecture",
+            "Encoder and decoder models",
+            "GPT and BERT architectures",
+            "Tokenization, vocabulary, and token IDs",
+            "Context windows and positional encoding",
+            "Self-attention and multi-head attention",
+            "Pretraining and post-training",
+            "Instruction tuning, RLHF, and DPO",
+            "Model parameters and model-size tradeoffs",
+            "Open-weight versus proprietary models"
+          ]
+        },
+        {
+          "name": "Model Providers and Integration",
+          "subtopics": [
+            "OpenAI, Anthropic, and Google Gemini APIs",
+            "Open-weight model providers and local models",
+            "API authentication and secret management",
+            "Streaming responses and structured outputs",
+            "Function and tool calling",
+            "Multimodal APIs",
+            "Error handling, retries, and rate limits",
+            "Token usage and cost tracking",
+            "Model routing and fallbacks"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Prompt and Context Engineering",
+      "topics": [
+        {
+          "name": "Prompt Design",
+          "subtopics": [
+            "System and user instructions",
+            "Zero-shot and few-shot prompting",
+            "Structured prompting and prompt templates",
+            "Reasoning-prompt concepts and limitations",
+            "Prompt optimization and versioning",
+            "Prompt evaluation"
+          ]
+        },
+        {
+          "name": "Context Engineering",
+          "subtopics": [
+            "Context-window management",
+            "Context selection and retrieval",
+            "Context compression and summarization",
+            "Conversation state management",
+            "Prompt-injection awareness and defense"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Embeddings, Vector Databases, and RAG",
+      "topics": [
+        {
+          "name": "Embeddings and Search",
+          "subtopics": [
+            "Dense and sparse embeddings",
+            "Embedding models and similarity metrics",
+            "Cosine similarity and semantic search",
+            "Vector indexing and approximate nearest neighbors",
+            "Vector databases: Pinecone, Qdrant, Weaviate, Milvus, and Chroma",
+            "Metadata filtering and hybrid search"
+          ]
+        },
+        {
+          "name": "Retrieval-Augmented Generation",
+          "subtopics": [
+            "RAG architecture and document ingestion",
+            "Document parsing and text chunking strategies",
+            "Overlapping chunks and embedding generation",
+            "Vector storage and retrieval strategies",
+            "Query transformation and multi-query retrieval",
+            "Reranking and hybrid retrieval",
+            "Contextual and parent-child retrieval",
+            "Graph RAG and agentic RAG",
+            "RAG evaluation and optimization"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Agents and Orchestration",
+      "topics": [
         {
           "name": "Agent Systems",
           "subtopics": [
-            "Tool use capabilities",
-            "Function calling",
-            "Reasoning loops",
-            "Memory management",
-            "Multi-agent collaboration"
+            "Agent architectures, reasoning, and planning",
+            "Tool calling and safe function execution",
+            "Short-term and long-term memory",
+            "Agent state management",
+            "Planning and execution loops",
+            "Reflection and self-correction",
+            "Single-agent and multi-agent systems",
+            "Human-in-the-loop workflows",
+            "Agent reliability, evaluation, and security"
           ]
         },
         {
-          "name": "User Interfaces",
+          "name": "Frameworks and Workflow Orchestration",
           "subtopics": [
-            "Chat interfaces",
-            "Voice interfaces",
-            "Browser extensions",
-            "Desktop applications",
-            "Embedding AI in products"
+            "LangChain and LangGraph",
+            "LlamaIndex and Haystack",
+            "Semantic Kernel and Pydantic AI",
+            "DSPy",
+            "CrewAI and AutoGen",
+            "Workflow orchestration",
+            "Framework selection and tradeoffs"
           ]
         }
       ]
     },
     {
-      "name": "Responsible AI",
+      "name": "Fine-Tuning and Multimodal AI",
       "topics": [
         {
-          "name": "Bias and Fairness",
+          "name": "Model Fine-Tuning and Adaptation",
           "subtopics": [
-            "Detection methods",
-            "Mitigation strategies",
-            "Fairness metrics",
-            "Continuous monitoring"
+            "Pretrained models and supervised fine-tuning",
+            "Parameter-efficient fine-tuning (PEFT)",
+            "LoRA and QLoRA",
+            "Training dataset preparation",
+            "Synthetic data generation",
+            "Instruction tuning and DPO",
+            "Fine-tuning evaluation",
+            "Choosing between fine-tuning and RAG"
           ]
         },
         {
-          "name": "Privacy",
+          "name": "Multimodal AI",
           "subtopics": [
-            "Data anonymization",
+            "Vision-language models and image understanding",
+            "OCR and document intelligence",
+            "Speech-to-text and text-to-speech",
+            "Audio and video understanding",
+            "Multimodal embeddings and RAG",
+            "Image generation and diffusion models"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Application Engineering",
+      "topics": [
+        {
+          "name": "Backend and API Engineering",
+          "subtopics": [
+            "FastAPI and Flask",
+            "REST APIs and WebSockets",
+            "Streaming and asynchronous processing",
+            "Redis and caching",
+            "PostgreSQL and application data modeling",
+            "Background jobs and message queues",
+            "Authentication, authorization, and rate limiting",
+            "Microservices and AI application architecture"
+          ]
+        },
+        {
+          "name": "AI Product Development",
+          "subtopics": [
+            "Text processing: summarization, classification, sentiment, and translation",
+            "Code generation, bug detection, and refactoring assistance",
+            "Chat and voice interfaces",
+            "Browser extensions and desktop applications",
+            "Embedding AI into existing products",
+            "User feedback and human review workflows"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Evaluation and Testing",
+      "topics": [
+        {
+          "name": "Evaluation Methods",
+          "subtopics": [
+            "Evaluation datasets and golden datasets",
+            "Model accuracy and task-specific metrics",
+            "Faithfulness, groundedness, relevance, and context precision",
+            "Hallucination detection",
+            "LLM-as-a-judge and human evaluation",
+            "RAG and agent evaluation",
+            "Online and offline evaluation"
+          ]
+        },
+        {
+          "name": "Testing and Quality",
+          "subtopics": [
+            "Unit and integration testing for AI applications",
+            "Mocking model and tool responses",
+            "Regression testing and prompt changes",
+            "Automated evaluation pipelines",
+            "Evals, tracing, and observability"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inference and Serving",
+      "topics": [
+        {
+          "name": "Inference Optimization",
+          "subtopics": [
+            "LLM inference fundamentals: prefill and decode",
+            "KV cache management",
+            "Continuous batching and PagedAttention",
+            "Speculative decoding",
+            "Quantization, pruning, and knowledge distillation",
+            "GPU memory management",
+            "Latency, throughput, and distributed inference"
+          ]
+        },
+        {
+          "name": "Model Serving",
+          "subtopics": [
+            "vLLM and SGLang",
+            "Ollama",
+            "TensorRT-LLM",
+            "Serving and scaling model endpoints",
+            "Model and inference benchmarking"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MLOps and LLMOps",
+      "topics": [
+        {
+          "name": "Lifecycle and Experiment Management",
+          "subtopics": [
+            "ML and LLM lifecycle management",
+            "Experiment tracking with MLflow and Weights & Biases",
+            "Prompt and model versioning",
+            "Data versioning with DVC",
+            "CI/CD for AI applications",
+            "Automated evaluation pipelines"
+          ]
+        },
+        {
+          "name": "Production Observability",
+          "subtopics": [
+            "Tracing with Langfuse and LangSmith",
+            "Model and data quality monitoring",
+            "Drift and regression monitoring",
+            "Latency, reliability, and error monitoring",
+            "Token and infrastructure cost monitoring",
+            "Production feedback loops"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cloud and DevOps",
+      "topics": [
+        {
+          "name": "Cloud Platforms",
+          "subtopics": [
+            "AWS: S3, EC2, Lambda, ECS, EKS, and SageMaker basics",
+            "Google Cloud and Vertex AI",
+            "Microsoft Azure AI",
+            "GPU cloud infrastructure",
+            "Deployment and scaling"
+          ]
+        },
+        {
+          "name": "Infrastructure and Delivery",
+          "subtopics": [
+            "Docker and Kubernetes",
+            "GitHub Actions and CI/CD pipelines",
+            "Infrastructure as code with Terraform",
+            "Secrets and configuration management",
+            "GPU and cloud resource planning"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI Security and Responsible AI",
+      "topics": [
+        {
+          "name": "Application and Model Security",
+          "subtopics": [
+            "Prompt injection and jailbreak attacks",
+            "Data leakage and sensitive-data protection",
+            "PII detection and redaction",
+            "Tool execution security and sandboxing",
+            "Model supply-chain security",
+            "Adversarial attacks",
+            "API key and secret management",
+            "Abuse prevention and output safeguards"
+          ]
+        },
+        {
+          "name": "Responsible AI and Governance",
+          "subtopics": [
+            "Bias detection, fairness, and mitigation",
+            "Explainability and transparency",
+            "Hallucination risk and human oversight",
+            "Guardrails and content safety",
+            "Privacy, consent, and data anonymization",
             "Differential privacy",
-            "User consent",
-            "API key management",
-            "Compliance (GDPR, CCPA)"
+            "AI governance and regulatory compliance",
+            "Ethical guidelines and accountability"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI System Design and Architecture",
+      "topics": [
+        {
+          "name": "Scalable AI Systems",
+          "subtopics": [
+            "RAG and agent system design",
+            "Model routing and fallback architecture",
+            "Multi-tenant AI systems",
+            "Database and vector storage design",
+            "Distributed task processing",
+            "Caching strategies",
+            "Fault tolerance and retries",
+            "Horizontal scaling and availability"
           ]
         },
         {
-          "name": "Safety",
+          "name": "Production Tradeoffs",
           "subtopics": [
-            "Hallucination reduction",
-            "Output filtering",
-            "Human oversight",
-            "Abuse prevention",
-            "Ethical guidelines"
+            "Latency and cost optimization",
+            "Reliability and service-level objectives",
+            "Security and privacy tradeoffs",
+            "Capacity planning",
+            "Architecture and model tradeoff analysis"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Projects and Career Preparation",
+      "topics": [
+        {
+          "name": "Portfolio Projects",
+          "subtopics": [
+            "AI-powered research assistant",
+            "Document intelligence platform",
+            "Production-ready RAG system",
+            "Multi-agent research system",
+            "AI customer support agent",
+            "AI coding assistant",
+            "Multimodal AI assistant",
+            "AI meeting intelligence system",
+            "Enterprise knowledge assistant",
+            "AI workflow automation platform",
+            "LLM fine-tuning pipeline",
+            "AI model evaluation platform",
+            "End-to-end production AI SaaS"
+          ]
+        },
+        {
+          "name": "Career Development",
+          "subtopics": [
+            "Build a strong GitHub portfolio and AI engineering resume",
+            "Practice Python, SQL, and machine learning interviews",
+            "Study AI system design and production case studies",
+            "Contribute to open source",
+            "Write technical articles and build in public",
+            "Prepare for AI engineer roles"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Additional Topics Often Missed",
+      "topics": [
+        {
+          "name": "Data Operations and Governance",
+          "subtopics": [
+            "Data provenance, licensing, consent, and retention",
+            "Data labeling quality and annotation workflows",
+            "Feature stores and online-offline feature consistency",
+            "Streaming and real-time data ingestion"
+          ]
+        },
+        {
+          "name": "Software and Product Engineering",
+          "subtopics": [
+            "Maintainable code, design patterns, and code review",
+            "End-to-end testing and release practices",
+            "Product discovery and choosing measurable AI use cases",
+            "Accessible UX, user feedback, and fallback experiences"
           ]
         }
       ]

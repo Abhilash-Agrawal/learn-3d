@@ -168,6 +168,61 @@
       ]
     },
     {
+      "name": "Core Backend Concepts",
+      "topics": [
+        {
+          "name": "Database Indexes",
+          "subtopics": [
+            "B-tree and hash indexes",
+            "Composite and covering indexes",
+            "Choosing indexes from query patterns",
+            "Reading query plans with EXPLAIN",
+            "Index write and storage trade-offs"
+          ]
+        },
+        {
+          "name": "Rate Limiting",
+          "subtopics": [
+            "Fixed-window and sliding-window algorithms",
+            "Token bucket and leaky bucket",
+            "Per-user and per-IP limits",
+            "Distributed counters with Redis",
+            "429 responses and Retry-After headers"
+          ]
+        },
+        {
+          "name": "Transactions & Isolation",
+          "subtopics": [
+            "ACID guarantees",
+            "Read uncommitted, read committed, repeatable read, and serializable",
+            "Dirty reads, non-repeatable reads, and phantom reads",
+            "Locks, deadlocks, and optimistic concurrency",
+            "Retries and transaction boundaries"
+          ]
+        },
+        {
+          "name": "Authentication & Authorization",
+          "subtopics": [
+            "Session-based authentication",
+            "JWTs and token lifecycle",
+            "OAuth 2.0 and OpenID Connect",
+            "Role-based and attribute-based access control",
+            "Password hashing and account security"
+          ]
+        },
+        {
+          "name": "Idempotency Keys",
+          "subtopics": [
+            "Safe retries for non-idempotent requests",
+            "Generating and scoping idempotency keys",
+            "Persisting keys with request results",
+            "Atomic key reservation and duplicate handling",
+            "Key expiration and retention policies"
+          ]
+        }
+      ]
+    },
+    {
       "name": "DevOps & Deployment",
       "topics": [
         {
