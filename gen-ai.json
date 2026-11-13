@@ -3,36 +3,6 @@
   "description": "Step-by-step guide to building, evaluating, and operating production AI applications",
   "categories": [
     {
-      "name": "Programming Fundamentals",
-      "topics": [
-        {
-          "name": "Python",
-          "subtopics": [
-            "Variables and data types",
-            "Functions and modules",
-            "Object-oriented programming and exception handling",
-            "List and dictionary comprehensions",
-            "Iterators and generators",
-            "Decorators and context managers",
-            "Asyncio and concurrency",
-            "Type hints and Pydantic",
-            "Virtual environments and packaging"
-          ]
-        },
-        {
-          "name": "Computer Science and Developer Tools",
-          "subtopics": [
-            "Data structures and algorithms",
-            "Git and GitHub workflows",
-            "Linux and command-line basics",
-            "HTTP and networking fundamentals",
-            "REST APIs",
-            "JSON, YAML, and data serialization"
-          ]
-        }
-      ]
-    },
-    {
       "name": "Mathematics and Machine Learning Foundations",
       "topics": [
         {
