@@ -1,0 +1,419 @@
+import express from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { Pool } from 'pg';
+
+const app = express();
+const PORT = Number(process.env.PORT || 4000);
+const HOST = process.env.HOST || '127.0.0.1';
+const ROOT_DIR = process.cwd();
+const BUCKET_NAME = 'uploads';
+const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
+const TRACK_FILES = {
+  frontend: 'frontend.json',
+  backend: 'backend.json',
+  'gen-ai': 'gen-ai.json',
+  cloud: 'cloud.json',
+  'system-design': 'system-design.json'
+};
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const s3 = new S3Client({
+  region: process.env.AWS_REGION,
+  endpoint: process.env.AWS_ENDPOINT_URL_S3,
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
+  }
+});
+
+app.use(express.json({ limit: '1mb' }));
+
+function getTrackFile(track) {
+  const fileName = TRACK_FILES[track];
+  if (!fileName) {
+    const error = new Error(`Unknown track: ${track}`);
+    error.status = 404;
+    throw error;
+  }
+  return path.join(ROOT_DIR, fileName);
+}
+
+function assertTrack(track) {
+  getTrackFile(track);
+}
+
+function validateTrack(data) {
+  return data &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    typeof data.title === 'string' &&
+    typeof data.description === 'string' &&
+    Array.isArray(data.categories) &&
+    data.categories.every(category =>
+      category &&
+      typeof category.name === 'string' &&
+      Array.isArray(category.topics) &&
+      category.topics.every(topic =>
+        topic &&
+        typeof topic.name === 'string' &&
+        Array.isArray(topic.subtopics) &&
+        topic.subtopics.every(subtopic => typeof subtopic === 'string')
+      )
+    );
+}
+
+function validateEntries(entries) {
+  return Array.isArray(entries) &&
+    entries.length <= 1000 &&
+    entries.every(entry =>
+      entry &&
+      typeof entry === 'object' &&
+      !Array.isArray(entry) &&
+      (entry.id === undefined || typeof entry.id === 'string') &&
+      (entry.topic === undefined || typeof entry.topic === 'string') &&
+      (entry.description === undefined || typeof entry.description === 'string') &&
+      (entry.fileName === undefined || typeof entry.fileName === 'string') &&
+      (entry.fileContent === undefined || typeof entry.fileContent === 'string') &&
+      (entry.attachmentKey === undefined || typeof entry.attachmentKey === 'string') &&
+      (entry.createdAt === undefined || typeof entry.createdAt === 'string')
+    );
+}
+
+function validateCity(data) {
+  const validPosition = position =>
+    Array.isArray(position) &&
+    position.length === 3 &&
+    position.every(value => Number.isFinite(value));
+  const validRotation = rotation =>
+    Array.isArray(rotation) &&
+    rotation.length >= 3 &&
+    rotation.slice(0, 3).every(value => Number.isFinite(value));
+  return data &&
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    Array.isArray(data.buildings) &&
+    data.buildings.every(building =>
+      building &&
+      typeof building.type === 'string' &&
+      validPosition(building.position) &&
+      validRotation(building.rotation)
+    ) &&
+    Array.isArray(data.roads) &&
+    data.roads.every(road => validPosition(road.position) && validRotation(road.rotation));
+}
+
+function getObjectKey(track, key) {
+  assertTrack(track);
+  if (typeof key !== 'string' || !key.startsWith(`${track}/`) || key.includes('..')) {
+    const error = new Error('Invalid attachment key.');
+    error.status = 400;
+    throw error;
+  }
+  return key;
+}
+
+function safeFileName(fileName) {
+  const baseName = path.basename(fileName || 'attachment');
+  return baseName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'attachment';
+}
+
+async function storeObject(track, fileName, body, contentType) {
+  const safeName = safeFileName(fileName);
+  const key = `${track}/${randomUUID()}-${safeName}`;
+  await s3.send(new PutObjectCommand({
+    Bucket: BUCKET_NAME,
+    Key: key,
+    Body: body,
+    ContentType: contentType,
+    Metadata: { filename: safeName }
+  }));
+  return { key, fileName: safeName, contentType, size: body.length };
+}
+
+async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS siren_roadmaps (
+      track text PRIMARY KEY,
+      content jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object'),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS siren_notes (
+      track text NOT NULL,
+      notes_key text NOT NULL,
+      entries jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(entries) = 'array'),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (track, notes_key)
+    );
+    CREATE TABLE IF NOT EXISTS siren_cities (
+      track text PRIMARY KEY,
+      content jsonb NOT NULL CHECK (jsonb_typeof(content) = 'object'),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+  `);
+
+  for (const [track, fileName] of Object.entries(TRACK_FILES)) {
+    const content = JSON.parse(await fs.readFile(path.join(ROOT_DIR, fileName), 'utf8'));
+    if (!validateTrack(content)) throw new Error(`Invalid roadmap JSON in ${fileName}`);
+    await pool.query(
+      'INSERT INTO siren_roadmaps (track, content) VALUES ($1, $2::jsonb) ON CONFLICT (track) DO NOTHING',
+      [track, JSON.stringify(content)]
+    );
+  }
+
+  await importLocalNotes();
+  await importLocalCity();
+}
+
+async function importLocalNotes() {
+  let localNotes;
+  try {
+    localNotes = JSON.parse(await fs.readFile(path.join(ROOT_DIR, '.data', 'notes.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return;
+    throw error;
+  }
+
+  for (const [track, notesByKey] of Object.entries(localNotes)) {
+    if (!TRACK_FILES[track] || !notesByKey || typeof notesByKey !== 'object') continue;
+    for (const [key, entries] of Object.entries(notesByKey)) {
+      if (!validateEntries(entries)) continue;
+      const migratedEntries = await Promise.all(entries.map(async entry => {
+        const { fileContent, ...note } = entry;
+        if (fileContent && note.fileName && !note.attachmentKey) {
+          const attachment = await storeObject(track, note.fileName, Buffer.from(fileContent), 'text/plain');
+          note.attachmentKey = attachment.key;
+        }
+        return note;
+      }));
+      await pool.query(
+        'INSERT INTO siren_notes (track, notes_key, entries) VALUES ($1, $2, $3::jsonb) ON CONFLICT (track, notes_key) DO NOTHING',
+        [track, key, JSON.stringify(migratedEntries)]
+      );
+    }
+  }
+}
+
+async function importLocalCity() {
+  let city;
+  try {
+    city = JSON.parse(await fs.readFile(path.join(ROOT_DIR, 'city-data.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return;
+    throw error;
+  }
+
+  const track = TRACK_FILES[city.track] ? city.track : 'frontend';
+  if (!validateCity(city)) throw new Error('Invalid city-data.json');
+  await pool.query(
+    'INSERT INTO siren_cities (track, content) VALUES ($1, $2::jsonb) ON CONFLICT (track) DO NOTHING',
+    [track, JSON.stringify(city)]
+  );
+}
+
+app.get('/api/tracks/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    const result = await pool.query('SELECT content FROM siren_roadmaps WHERE track = $1', [req.params.track]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Roadmap not found.' });
+    res.json(result.rows[0].content);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put('/api/tracks/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    if (!validateTrack(req.body)) {
+      return res.status(400).json({
+        error: 'Roadmap must include a title, description, and valid categories, topics, and subtopics.'
+      });
+    }
+    await pool.query(
+      `INSERT INTO siren_roadmaps (track, content, updated_at)
+       VALUES ($1, $2::jsonb, now())
+       ON CONFLICT (track) DO UPDATE SET content = EXCLUDED.content, updated_at = now()`,
+      [req.params.track, JSON.stringify(req.body)]
+    );
+    res.json({ success: true, track: req.params.track });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/notes/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    const key = req.query.key;
+    if (typeof key !== 'string' || key.length === 0 || key.length > 512) {
+      return res.status(400).json({ error: 'A valid notes key is required.' });
+    }
+    const result = await pool.query(
+      'SELECT entries FROM siren_notes WHERE track = $1 AND notes_key = $2',
+      [req.params.track, key]
+    );
+    res.json({ entries: result.rows[0]?.entries ?? [] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put('/api/notes/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    const { key, entries } = req.body ?? {};
+    if (typeof key !== 'string' || key.length === 0 || key.length > 512 || !validateEntries(entries)) {
+      return res.status(400).json({ error: 'A valid notes key and entries array are required.' });
+    }
+    await pool.query(
+      `INSERT INTO siren_notes (track, notes_key, entries, updated_at)
+       VALUES ($1, $2, $3::jsonb, now())
+       ON CONFLICT (track, notes_key) DO UPDATE SET entries = EXCLUDED.entries, updated_at = now()`,
+      [req.params.track, key, JSON.stringify(entries)]
+    );
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put('/api/uploads/:track', express.raw({ type: 'application/octet-stream', limit: MAX_UPLOAD_SIZE }), async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({ error: 'An attachment file is required.' });
+    }
+    let suppliedName;
+    try {
+      suppliedName = decodeURIComponent(req.get('x-file-name') || 'attachment');
+    } catch {
+      return res.status(400).json({ error: 'Invalid attachment filename.' });
+    }
+    const contentType = req.get('x-file-content-type') || 'application/octet-stream';
+    const attachment = await storeObject(req.params.track, suppliedName, req.body, contentType);
+    res.json(attachment);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/uploads/:track', async (req, res, next) => {
+  try {
+    const key = getObjectKey(req.params.track, req.query.key);
+    const result = await s3.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key: key }));
+    const fileName = safeFileName(result.Metadata?.filename || path.basename(key));
+    res.setHeader('Content-Type', result.ContentType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    result.Body.pipe(res);
+  } catch (error) {
+    if (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404) {
+      return res.status(404).json({ error: 'Attachment not found.' });
+    }
+    next(error);
+  }
+});
+
+app.delete('/api/uploads/:track', async (req, res, next) => {
+  try {
+    const key = getObjectKey(req.params.track, req.query.key);
+    await s3.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: key }));
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/city/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    const result = await pool.query('SELECT content FROM siren_cities WHERE track = $1', [req.params.track]);
+    res.json(result.rows[0]?.content ?? { buildings: [], roads: [], timestamp: 0, track: req.params.track });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/city/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    if (!validateCity(req.body)) {
+      return res.status(400).json({ error: 'City data must contain valid buildings and roads arrays.' });
+    }
+    const content = { ...req.body, track: req.params.track };
+    await pool.query(
+      `INSERT INTO siren_cities (track, content, updated_at)
+       VALUES ($1, $2::jsonb, now())
+       ON CONFLICT (track) DO UPDATE SET content = EXCLUDED.content, updated_at = now()`,
+      [req.params.track, JSON.stringify(content)]
+    );
+    res.json({ success: true, message: 'City saved successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete('/api/city/:track', async (req, res, next) => {
+  try {
+    assertTrack(req.params.track);
+    await pool.query('DELETE FROM siren_cities WHERE track = $1', [req.params.track]);
+    res.json({ success: true, message: 'City cleared successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/health', async (req, res, next) => {
+  try {
+    await pool.query('SELECT 1');
+    await s3.send(new HeadBucketCommand({ Bucket: BUCKET_NAME }));
+    res.json({ status: 'ok', database: 'ok', objectStorage: 'ok', timestamp: Date.now() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use(express.static(ROOT_DIR));
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.status || (error.type === 'entity.parse.failed' ? 400 : 500);
+  if (status >= 500) console.error(error);
+  res.status(status).json({ error: status === 500 ? 'Internal server error.' : error.message });
+});
+
+async function startServer() {
+  for (const variable of [
+    'DATABASE_URL',
+    'AWS_ACCESS_KEY_ID',
+    'AWS_SECRET_ACCESS_KEY',
+    'AWS_ENDPOINT_URL_S3',
+    'AWS_REGION'
+  ]) {
+    if (!process.env[variable]) throw new Error(`Missing required environment variable: ${variable}`);
+  }
+
+  await initializeDatabase();
+  await s3.send(new HeadBucketCommand({ Bucket: BUCKET_NAME }));
+  app.listen(PORT, HOST, () => {
+    console.log(`Backend server running at http://${HOST}:${PORT}`);
+    console.log('Neon Postgres and private Object Storage are ready.');
+  });
+}
+
+startServer().catch(async error => {
+  console.error('Unable to start backend:', error);
+  await pool.end();
+  process.exitCode = 1;
+});
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    await Promise.all([pool.end(), s3.destroy()]);
+    process.exit(0);
+  });
+}

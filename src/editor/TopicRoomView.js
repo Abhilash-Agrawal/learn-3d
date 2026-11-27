@@ -287,9 +287,10 @@ export class TopicRoomView {
     if (!door) return;
 
     this.onDoorOpen({
+      track: this.topicData.track,
       topic: door.userData.topic,
       subtopic: door.userData.subtopic,
-      category: this.topicData.topic,
+      category: this.topicData.category,
       parentTopic: this.topicData.topic
     });
   };

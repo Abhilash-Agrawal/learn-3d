@@ -34,6 +34,7 @@ function checkWebGLSupport() {
 
 class SirenApp {
   constructor(tracksData, currentTrack) {
+    this.currentTrack = currentTrack;
     const webgl = checkWebGLSupport();
     if (!webgl.supported) {
       throw new Error(webgl.reason);
@@ -289,7 +290,7 @@ class SirenApp {
     this.closeDoorView();
     this.hideVillageControls();
     try {
-      this.doorView = new DoorView(doorData, () => this.closeDoorView());
+      this.doorView = new DoorView(doorData, () => this.closeDoorView(), this.currentTrack);
     } catch (error) {
       this.restoreVillageControls();
       throw error;

@@ -3,6 +3,113 @@
   "description": "Server-side development with Node.js, Python, Go, and more",
   "categories": [
     {
+      "name": "Core Backend Concepts",
+      "topics": [
+        {
+          "name": "HTTP & REST",
+          "subtopics": [
+            "HTTP methods (GET, POST, PUT, DELETE)",
+            "Status codes and their meanings",
+            "Headers and content negotiation",
+            "RESTful API design principles",
+            "Statelessness and caching strategies"
+          ]
+        },
+        {
+          "name": "routing & Middleware",
+          "subtopics": [
+            "URL routing and parameter handling",
+            "query parameters and request bodies",
+            "route versioning and namespacing",
+            "Middleware functions and chaining",
+            "Error handling middleware",
+            "Request and response objects",
+            "Third-party middleware libraries"
+          ]   
+        },
+        {
+          "name": "Data Serialization & Deserialization",
+          "subtopics": [
+            "JSON and XML formats",
+            "Data validation and schema enforcement",
+            "Serialization libraries (e.g., Jackson, Gson)",
+            "Deserialization security concerns",
+            "Custom serialization strategies"
+          ]
+        },
+        {
+          "name": "Web Servers",
+          "subtopics": [
+            "Request/response lifecycle",
+            "Server configuration (Nginx, Apache)",
+            "Load balancing and reverse proxies",
+            "TLS/SSL and HTTPS setup",
+            "Serving static vs dynamic content"
+          ]
+        },
+        {
+          "name": "WebSockets & Real-time Communication",
+          "subtopics": [
+            "WebSocket protocol basics",
+            "Server-sent events (SSE)",
+            "Real-time messaging patterns",
+            "Pub/Sub architecture",
+            "Scaling real-time systems"
+          ]
+        },
+        {
+          "name": "Database Indexes",
+          "subtopics": [
+            "B-tree and hash indexes",
+            "Composite and covering indexes",
+            "Choosing indexes from query patterns",
+            "Reading query plans with EXPLAIN",
+            "Index write and storage trade-offs"
+          ]
+        },
+        {
+          "name": "Rate Limiting",
+          "subtopics": [
+            "Fixed-window and sliding-window algorithms",
+            "Token bucket and leaky bucket",
+            "Per-user and per-IP limits",
+            "Distributed counters with Redis",
+            "429 responses and Retry-After headers"
+          ]
+        },
+        {
+          "name": "Transactions & Isolation",
+          "subtopics": [
+            "ACID guarantees",
+            "Read uncommitted, read committed, repeatable read, and serializable",
+            "Dirty reads, non-repeatable reads, and phantom reads",
+            "Locks, deadlocks, and optimistic concurrency",
+            "Retries and transaction boundaries"
+          ]
+        },
+        {
+          "name": "Authentication & Authorization",
+          "subtopics": [
+            "Session-based authentication",
+            "JWTs and token lifecycle",
+            "OAuth 2.0 and OpenID Connect",
+            "Role-based and attribute-based access control",
+            "Password hashing and account security"
+          ]
+        },
+        {
+          "name": "Idempotency Keys",
+          "subtopics": [
+            "Safe retries for non-idempotent requests",
+            "Generating and scoping idempotency keys",
+            "Persisting keys with request results",
+            "Atomic key reservation and duplicate handling",
+            "Key expiration and retention policies"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Node.js",
       "topics": [
         {
@@ -167,61 +274,7 @@
         }
       ]
     },
-    {
-      "name": "Core Backend Concepts",
-      "topics": [
-        {
-          "name": "Database Indexes",
-          "subtopics": [
-            "B-tree and hash indexes",
-            "Composite and covering indexes",
-            "Choosing indexes from query patterns",
-            "Reading query plans with EXPLAIN",
-            "Index write and storage trade-offs"
-          ]
-        },
-        {
-          "name": "Rate Limiting",
-          "subtopics": [
-            "Fixed-window and sliding-window algorithms",
-            "Token bucket and leaky bucket",
-            "Per-user and per-IP limits",
-            "Distributed counters with Redis",
-            "429 responses and Retry-After headers"
-          ]
-        },
-        {
-          "name": "Transactions & Isolation",
-          "subtopics": [
-            "ACID guarantees",
-            "Read uncommitted, read committed, repeatable read, and serializable",
-            "Dirty reads, non-repeatable reads, and phantom reads",
-            "Locks, deadlocks, and optimistic concurrency",
-            "Retries and transaction boundaries"
-          ]
-        },
-        {
-          "name": "Authentication & Authorization",
-          "subtopics": [
-            "Session-based authentication",
-            "JWTs and token lifecycle",
-            "OAuth 2.0 and OpenID Connect",
-            "Role-based and attribute-based access control",
-            "Password hashing and account security"
-          ]
-        },
-        {
-          "name": "Idempotency Keys",
-          "subtopics": [
-            "Safe retries for non-idempotent requests",
-            "Generating and scoping idempotency keys",
-            "Persisting keys with request results",
-            "Atomic key reservation and duplicate handling",
-            "Key expiration and retention policies"
-          ]
-        }
-      ]
-    },
+    
     {
       "name": "DevOps & Deployment",
       "topics": [

@@ -1,9 +1,15 @@
 import * as THREE from 'three';
 
 export class DoorView {
-  constructor(doorData, onClose) {
+  constructor(doorData, onClose, track = 'frontend') {
     this.doorData = doorData;
     this.onClose = onClose;
+    this.track = track;
+    this.notesKey = JSON.stringify([
+      doorData.category ?? '',
+      doorData.parentTopic ?? '',
+      doorData.subtopic ?? doorData.topic ?? ''
+    ]);
     this.frameId = null;
     this.disposed = false;
     this.entries = [];
@@ -73,15 +79,15 @@ export class DoorView {
         </button>
       </div>
       <input id="door-notes-file-input" type="file" accept=".json,application/json" style="display:none;">
-      <p style="margin:-12px 0 20px;color:#94a3b8;font-size:12px;">Notes are saved in a JSON file, not browser storage.</p>
+      <p style="margin:-12px 0 20px;color:#94a3b8;font-size:12px;">Notes are saved to the backend. Attachments use private object storage. JSON backups are also available.</p>
       
       <div style="margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #374151;">
-        <label style="display:block;font-size:14px;font-weight:600;color:#9ca3af;margin-bottom:8px;">Description</label>
+        <label style="display:block;font-size:14px;font-weight:600;color:#9ca3af;margin-bottom:8px;">Notes</label>
         <textarea 
           id="door-description"
           rows="4"
           style="width:100%;padding:8px;margin-top:4px;border:1px solid #374151;background:#0f172a;color:white;font-size:14px;border-radius:6px;resize:vertical;"
-          placeholder="Enter description..."></textarea>
+          placeholder="Write a note..."></textarea>
       </div>
       
       <div style="margin-top:24px;padding-top:24px;border-top:1px solid #374151;">
@@ -135,7 +141,10 @@ export class DoorView {
     this.fileInput = this.sidebar.querySelector('#door-file-upload');
     this.entryStatus = this.sidebar.querySelector('#door-entry-status');
     this.savedEntriesDiv = this.sidebar.querySelector('#door-saved-entries');
-    this.loadSavedEntries();
+    this.notesReady = this.loadServerNotes().catch(error => {
+      this.notesLoadError = error;
+      this.setEntryStatus(`Unable to load saved notes: ${error.message}`, true);
+    });
 
     this.navigationHint = document.createElement('div');
     this.navigationHint.textContent = 'Drag to orbit · Right-drag to pan · Scroll to zoom';
@@ -374,6 +383,8 @@ export class DoorView {
   }
 
   async saveEntry() {
+    await this.notesReady;
+    if (this.notesLoadError) throw this.notesLoadError;
     const description = this.descriptionInput.value.trim();
     const file = this.fileInput.files[0];
     if (!description && !file) {
@@ -381,17 +392,20 @@ export class DoorView {
       return;
     }
 
-    const fileContent = file ? await file.text() : '';
-    const entries = this.getSavedEntries();
+    const attachment = file
+      ? await this.uploadAttachment(file.name, file, file.type || 'application/octet-stream')
+      : null;
+    const entries = [...this.getSavedEntries()];
     const newEntry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       topic: String(this.doorData.topic),
       description,
-      fileName: file?.name ?? '',
-      fileContent,
+      fileName: attachment?.fileName ?? '',
+      attachmentKey: attachment?.key ?? '',
       createdAt: new Date().toISOString()
     };
     entries.push(newEntry);
+    await this.saveNotesToServer(entries);
     this.entries = entries;
     this.loadSavedEntries();
     this.renderEntryPanels(entries);
@@ -399,14 +413,50 @@ export class DoorView {
     this.fileInput.value = '';
     if (this.notesFileHandle) {
       await this.writeNotesFile();
-      this.setEntryStatus('Entry added and saved to the notes file.');
+      this.setEntryStatus('Note saved to the backend and notes file.');
     } else {
-      this.setEntryStatus('Entry added. Save the notes file to keep it.');
+      this.setEntryStatus('Note saved to the backend.');
     }
   }
 
   getSavedEntries() {
     return this.entries;
+  }
+
+  async loadServerNotes() {
+    const params = new URLSearchParams({ key: this.notesKey });
+    const response = await fetch(`/api/notes/${encodeURIComponent(this.track)}?${params}`);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+    if (!Array.isArray(result.entries)) throw new Error('The server returned invalid notes.');
+    this.entries = result.entries;
+    this.loadSavedEntries();
+    this.renderEntryPanels(this.entries);
+  }
+
+  async saveNotesToServer(entries) {
+    const response = await fetch(`/api/notes/${encodeURIComponent(this.track)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: this.notesKey, entries })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+  }
+
+  async uploadAttachment(fileName, body, contentType) {
+    const response = await fetch(`/api/uploads/${encodeURIComponent(this.track)}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(fileName),
+        'X-File-Content-Type': contentType
+      },
+      body
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || `Attachment upload failed (${response.status})`);
+    return result;
   }
 
   async openNotesFile() {
@@ -456,24 +506,43 @@ export class DoorView {
       entry && typeof entry === 'object' && !Array.isArray(entry) &&
       (entry.description === undefined || typeof entry.description === 'string') &&
       (entry.fileName === undefined || typeof entry.fileName === 'string') &&
-      (entry.fileContent === undefined || typeof entry.fileContent === 'string')
+      (entry.fileContent === undefined || typeof entry.fileContent === 'string') &&
+      (entry.attachmentKey === undefined || typeof entry.attachmentKey === 'string')
     )) {
       throw new Error('The notes file contains an invalid entry.');
     }
 
-    this.entries = sourceEntries.map(entry => ({
-      ...entry,
-      topic: typeof entry.topic === 'string' ? entry.topic : String(this.doorData.topic),
-      description: entry.description ?? '',
-      fileName: entry.fileName ?? '',
-      fileContent: entry.fileContent ?? ''
+    await this.notesReady;
+    if (this.notesLoadError) throw this.notesLoadError;
+    const importedEntries = await Promise.all(sourceEntries.map(async entry => {
+      let attachmentKey = entry.attachmentKey ?? '';
+      if (!attachmentKey && entry.fileContent) {
+        const attachment = await this.uploadAttachment(
+          entry.fileName || 'attachment.txt',
+          new Blob([entry.fileContent], { type: 'text/plain' }),
+          'text/plain'
+        );
+        attachmentKey = attachment.key;
+      }
+      const { fileContent, ...note } = entry;
+      return {
+        ...note,
+        topic: typeof entry.topic === 'string' ? entry.topic : String(this.doorData.topic),
+        description: entry.description ?? '',
+        fileName: entry.fileName ?? '',
+        attachmentKey
+      };
     }));
+    await this.saveNotesToServer(importedEntries);
+    this.entries = importedEntries;
     this.loadSavedEntries();
     this.renderEntryPanels(this.entries);
-    this.setEntryStatus(`Loaded ${this.entries.length} entries from ${file.name}.`);
+    this.setEntryStatus(`Imported ${this.entries.length} notes from ${file.name} and saved them to the backend.`);
   }
 
   async saveNotesFile() {
+    await this.notesReady;
+    if (this.notesLoadError) throw this.notesLoadError;
     if (this.notesFileHandle) {
       await this.writeNotesFile();
       this.setEntryStatus(`Saved notes to ${this.notesFileHandle.name}.`);
@@ -564,6 +633,13 @@ export class DoorView {
       summary.textContent = entry.description || entry.fileName || 'File data';
       summary.style.cssText = 'margin:6px 0;color:#e2e8f0;';
       item.append(title, summary);
+      if (entry.attachmentKey) {
+        const download = document.createElement('a');
+        download.href = `/api/uploads/${encodeURIComponent(this.track)}?key=${encodeURIComponent(entry.attachmentKey)}`;
+        download.textContent = `Download ${entry.fileName || 'attachment'}`;
+        download.style.cssText = 'display:inline-block;margin-top:4px;color:#67e8f9;';
+        item.appendChild(download);
+      }
       this.savedEntriesDiv.appendChild(item);
     });
   }
@@ -758,11 +834,6 @@ export class DoorView {
       context.font = '600 22px Arial, sans-serif';
       context.fillText(`ATTACHED FILE  /  ${entry.fileName}`, 44, y);
       y += 36;
-      if (entry.fileContent) {
-        context.fillStyle = '#d7f7ff';
-        context.font = '22px monospace';
-        this.drawWrappedText(context, entry.fileContent, 44, y, width - 88, 30, 5);
-      }
     }
 
     context.fillStyle = 'rgba(103, 232, 249, 0.8)';

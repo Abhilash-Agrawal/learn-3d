@@ -211,6 +211,9 @@ export class CityEditor {
       editorObject: true,
       editorType: 'Door',
       buildingType: 'door',
+      track: this.currentTrack,
+      category: category.name,
+      parentTopic: topic.name,
       topic: topic.name,
       subtopics: subtopics
     };
@@ -1132,24 +1135,36 @@ bindEvents() {
       track: this.currentTrack
     };
     
-    localStorage.setItem('siren-city', JSON.stringify(data));
-    alert('City saved!');
+    fetch(`/api/city/${encodeURIComponent(this.currentTrack)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    })
+    .then(res => {
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
+      return res.json();
+    })
+    .then(result => {
+      alert(result.message || 'City saved successfully');
+    })
+    .catch(err => {
+      console.error('Save error:', err);
+      alert('Failed to save city');
+    });
   }
   
   loadCity() {
-    const data = localStorage.getItem('siren-city');
-    if (!data) {
-      alert('No saved city found');
-      return;
-    }
-    
-    try {
-      const parsed = JSON.parse(data);
+    fetch(`/api/city/${encodeURIComponent(this.currentTrack)}`)
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to load city');
+      return res.json();
+    })
+    .then(data => {
       this.clearCity();
       
       // Only create buildings that match the current track
       const allowedTypes = this.tracks[this.currentTrack] || this.tracks['frontend'];
-      parsed.buildings.forEach(b => {
+      data.buildings.forEach(b => {
         if (allowedTypes.includes(b.type)) {
           this.createBuilding(b.type, new THREE.Vector3(...b.position));
         }
@@ -1157,14 +1172,16 @@ bindEvents() {
       
       // Also rebuild roads
       this.city.roads = [];
-      parsed.roads.forEach(r => {
+      data.roads.forEach(r => {
         this.createRoad(r.position, r.rotation);
       });
       
-      alert('City loaded!');
-    } catch (e) {
-      alert('Failed to load: ' + e.message);
-    }
+      alert('City loaded successfully!');
+    })
+    .catch(err => {
+      console.error('Load error:', err);
+      alert('Failed to load city: ' + err.message);
+    });
   }
   
   clearCity() {
