@@ -1058,6 +1058,12 @@ bindEvents() {
     this.previewRoadLine.computeLineDistances();
     this.scene.add(this.previewRoadLine);
   }
+
+  update(delta) {
+    // Called by the animation loop in main.js
+    // Currently a no-op; could call updatePreviewPosition/updateRoadPreview if needed
+    const _ = delta;
+  }
   
   createRoad(points) {
     const road = new THREE.Group();
