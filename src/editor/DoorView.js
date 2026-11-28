@@ -692,7 +692,6 @@ setEntryStatus(message, isError = false) {
     this.savedEntriesDiv.replaceChildren();
     this.setEntryStatus('Signed out.');
   }
-}
 
   renderEntryPanels(entries) {
     if (!this.entryPanels) return;
@@ -753,12 +752,12 @@ setEntryStatus(message, isError = false) {
     this.camera.position.set(viewCenterX, centerY + 3, distance);
     this.camera.lookAt(this.cameraTarget);
     this.syncCameraOrbit();
-  }
+  };
 
   syncCameraOrbit() {
     if (!this.cameraSpherical) return;
     this.cameraSpherical.setFromVector3(this.camera.position.clone().sub(this.cameraTarget));
-  }
+  };
 
   createEntryPanel(entry, index) {
     const width = 6.4;
