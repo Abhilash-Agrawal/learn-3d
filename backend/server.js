@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
 const ROOT_DIR = process.cwd();
 const BUCKET_NAME = 'uploads';
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
@@ -18,16 +18,8 @@ const TRACK_FILES = {
   cloud: 'cloud.json',
   'system-design': 'system-design.json'
 };
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const s3 = new S3Client({
-  region: process.env.AWS_REGION,
-  endpoint: process.env.AWS_ENDPOINT_URL_S3,
-  forcePathStyle: true,
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-  }
-});
+let pool;
+let s3;
 
 app.use(express.json({ limit: '1mb' }));
 // Parse cookies from Cookie header
@@ -87,8 +79,6 @@ async function ensureTables() {
     `INSERT INTO users (username) VALUES ('admin') ON CONFLICT (username) DO NOTHING`
   );
 }
-
-ensureTables();
 
 function getCurrentUser(req) {
   return new Promise(async (resolve) => {
@@ -482,15 +472,28 @@ app.use((error, req, res, next) => {
 });
 
 async function startServer() {
-  for (const variable of [
+  const requiredVariables = [
     'DATABASE_URL',
     'AWS_ACCESS_KEY_ID',
     'AWS_SECRET_ACCESS_KEY',
     'AWS_ENDPOINT_URL_S3',
     'AWS_REGION'
-  ]) {
-    if (!process.env[variable]) throw new Error(`Missing required environment variable: ${variable}`);
+  ];
+  const missingVariables = requiredVariables.filter(variable => !process.env[variable]?.trim());
+  if (missingVariables.length > 0) {
+    throw new Error(`Missing required environment variables: ${missingVariables.join(', ')}`);
   }
+
+  pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  s3 = new S3Client({
+    region: process.env.AWS_REGION,
+    endpoint: process.env.AWS_ENDPOINT_URL_S3,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+      secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
+    }
+  });
 
   await ensureTables();
   app.listen(PORT, HOST, () => {
@@ -501,13 +504,13 @@ async function startServer() {
 
 startServer().catch(async error => {
   console.error('Unable to start backend:', error);
-  await pool.end();
+  await pool?.end();
   process.exitCode = 1;
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {
-    await Promise.all([pool.end(), s3.destroy()]);
+    await Promise.all([pool?.end(), s3?.destroy()]);
     process.exit(0);
   });
 }
