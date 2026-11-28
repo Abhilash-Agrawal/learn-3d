@@ -484,6 +484,21 @@ async function startServer() {
     throw new Error(`Missing required environment variables: ${missingVariables.join(', ')}`);
   }
 
+  let databaseUrl;
+  try {
+    databaseUrl = new URL(process.env.DATABASE_URL);
+  } catch {
+    throw new Error('DATABASE_URL must be a valid Neon Postgres connection URL.');
+  }
+  if (!['postgres:', 'postgresql:'].includes(databaseUrl.protocol)) {
+    throw new Error('DATABASE_URL must use the postgres or postgresql protocol.');
+  }
+  if (!databaseUrl.hostname.endsWith('.neon.tech')) {
+    throw new Error(
+      `DATABASE_URL hostname "${databaseUrl.hostname}" is not a Neon endpoint. Copy the pooled connection string from the Neon dashboard.`
+    );
+  }
+
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
   s3 = new S3Client({
     region: process.env.AWS_REGION,
