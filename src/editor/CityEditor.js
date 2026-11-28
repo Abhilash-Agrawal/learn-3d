@@ -345,13 +345,15 @@ export class CityEditor {
       </div>
       
       <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button id="btn-clear" style="width:100%;padding:10px;border:1px solid #7F1D1D;background:#7F1D1D;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Clear All (Reset)</button>
+      </div>
+      
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
         <button id="btn-signin" style="flex:1;padding:10px;border:1px solid #374151;background:#1F2937;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Sign In</button>
         <button id="btn-signout" style="display:none;flex:1;padding:10px;border:1px solid #374151;background:#DC2626;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Sign Out</button>
         <button id="btn-save" style="flex:1;padding:10px;border:1px solid #374151;background:#1F2937;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Save City</button>
         <button id="btn-load" style="flex:1;padding:10px;border:1px solid #374151;background:#1F2937;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Load City</button>
       </div>
-      
-      <button id="btn-clear" style="width:100%;padding:10px;border:1px solid #7F1D1D;background:#7F1D1D;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Clear All (Reset)</button>
       
 <div style="margin-top:12px;padding:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:6px;font-size:11px;color:#FCA5A5;">
         <strong>Tips:</strong>
