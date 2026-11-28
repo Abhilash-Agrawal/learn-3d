@@ -5,6 +5,7 @@ export class DoorView {
     this.doorData = doorData;
     this.onClose = onClose;
     this.track = track;
+    this.userId = null;
     this.notesKey = JSON.stringify([
       doorData.category ?? '',
       doorData.parentTopic ?? '',
@@ -18,6 +19,7 @@ export class DoorView {
     this.cameraPointerId = null;
     this.lastPointer = new THREE.Vector2();
     this.cameraTarget = new THREE.Vector3(0, 4.5, 0);
+    this.userId = null;
 
     this.element = document.createElement('section');
     this.element.setAttribute('aria-label', `Door for ${doorData.topic}`);
@@ -63,6 +65,11 @@ export class DoorView {
         style="width:100%;margin-bottom:24px;padding:8px 12px;border:1px solid #475569;background:#334155;color:white;border-radius:6px;font-size:14px;cursor:pointer;">
         ← Back to village
       </button>
+
+      <div id="door-auth-actions" style="display:flex;gap:8px;margin-bottom:20px;">
+        <button id="door-signin-btn" style="flex:1;padding:8px;border:1px solid #374151;background:#1f2937;color:white;border-radius:6px;font-size:12px;cursor:pointer;">Sign In</button>
+        <button id="door-signout-btn" style="display:none;flex:1;padding:8px;border:1px solid #374151;background:#dc2626;color:white;border-radius:6px;font-size:12px;cursor:pointer;">Sign Out</button>
+      </div>
 
       <div style="display:flex;gap:8px;margin-bottom:20px;">
         <button
@@ -113,13 +120,20 @@ export class DoorView {
       </div>
     `;
 
-    this.dragHandle = this.sidebar.querySelector('#door-panel-drag-handle');
+this.dragHandle = this.sidebar.querySelector('#door-panel-drag-handle');
     this.dragHandle.addEventListener('pointerdown', this.onPanelPointerDown);
     this.dragHandle.addEventListener('pointermove', this.onPanelPointerMove);
     this.dragHandle.addEventListener('pointerup', this.onPanelPointerUp);
     this.dragHandle.addEventListener('pointercancel', this.onPanelPointerUp);
     this.closeBtn = this.sidebar.querySelector('#door-close-btn');
     this.closeBtn.addEventListener('click', () => this.close());
+    
+    // Auth buttons
+    this.signInBtn = this.sidebar.querySelector('#door-signin-btn');
+    this.signOutBtn = this.sidebar.querySelector('#door-signout-btn');
+    this.signInBtn.addEventListener('click', () => this.handleSignIn());
+    this.signOutBtn.addEventListener('click', () => this.handleSignOut());
+    
     this.openNotesButton = this.sidebar.querySelector('#door-open-notes-btn');
     this.openNotesButton.addEventListener('click', () => {
       this.openNotesFile().catch(error => this.setEntryStatus(`Unable to open notes: ${error.message}`, true));
@@ -644,10 +658,41 @@ export class DoorView {
     });
   }
 
-  setEntryStatus(message, isError = false) {
+setEntryStatus(message, isError = false) {
     this.entryStatus.textContent = message;
     this.entryStatus.style.color = isError ? '#fca5a5' : '#67e8f9';
   }
+
+  async handleSignIn() {
+    const username = prompt('Enter your username:');
+    if (!username) return;
+    const response = await fetch('/api/auth/signin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Sign in failed');
+    this.userId = result.user.id;
+    this.signInBtn.style.display = 'none';
+    this.signOutBtn.style.display = 'block';
+    // Reload notes with the new user session
+    await this.loadServerNotes();
+    this.setEntryStatus(`Signed in as ${result.user.username}.`);
+  }
+
+  async handleSignOut() {
+    const response = await fetch('/api/auth/signout', { method: 'POST' });
+    const result = await response.json();
+    if (!response.ok) throw new Error('Sign out failed');
+    this.userId = null;
+    this.signInBtn.style.display = 'block';
+    this.signOutBtn.style.display = 'none';
+    this.entries = [];
+    this.savedEntriesDiv.replaceChildren();
+    this.setEntryStatus('Signed out.');
+  }
+}
 
   renderEntryPanels(entries) {
     if (!this.entryPanels) return;

@@ -345,6 +345,8 @@ export class CityEditor {
       </div>
       
       <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button id="btn-signin" style="flex:1;padding:10px;border:1px solid #374151;background:#1F2937;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Sign In</button>
+        <button id="btn-signout" style="display:none;flex:1;padding:10px;border:1px solid #374151;background:#DC2626;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Sign Out</button>
         <button id="btn-save" style="flex:1;padding:10px;border:1px solid #374151;background:#1F2937;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Save City</button>
         <button id="btn-load" style="flex:1;padding:10px;border:1px solid #374151;background:#1F2937;color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;">Load City</button>
       </div>
@@ -428,6 +430,12 @@ bindEvents() {
     }
     if (this.loadBtn) {
       this.loadBtn.addEventListener('click', () => this.loadCity());
+    }
+    if (this.signInBtn) {
+      this.signInBtn.addEventListener('click', () => this.handleSignIn());
+    }
+    if (this.signOutBtn) {
+      this.signOutBtn.addEventListener('click', () => this.handleSignOut());
     }
     if (this.clearBtn) {
       this.clearBtn.addEventListener('click', () => this.clearCity());
@@ -1199,10 +1207,27 @@ bindEvents() {
     }
   }
 
-  update() {
-    if (this.selectionOutline) this.selectionOutline.update();
-    if (this.previewRoad && this.mode === 'road' && this.roadPoints.length > 0) {
-      this.updateRoadPreview();
-    }
+  async handleSignIn() {
+    const username = prompt('Enter your username:');
+    if (!username) return;
+    const response = await fetch('/api/auth/signin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Sign in failed');
+    this.signInBtn.style.display = 'none';
+    this.signOutBtn.style.display = 'block';
+    this.setEntryStatus(`Signed in as ${result.user.username}.`);
+  }
+
+  async handleSignOut() {
+    const response = await fetch('/api/auth/signout', { method: 'POST' });
+    const result = await response.json();
+    if (!response.ok) throw new Error('Sign out failed');
+    this.signInBtn.style.display = 'block';
+    this.signOutBtn.style.display = 'none';
+    this.setEntryStatus('Signed out.');
   }
 }
